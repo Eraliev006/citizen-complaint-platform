@@ -46,6 +46,7 @@ Backend stack:
 - Alembic
 - Pydantic schemas
 - pydantic-settings
+- uv for Python dependency management and virtual environments
 
 Architecture direction:
 
@@ -159,6 +160,12 @@ Recommended complaint creation flow:
 - Schemas should describe request and response contracts.
 - Settings should be loaded through `pydantic-settings`.
 - Keep comments short and useful. Do not comment obvious assignments.
+- Use `uv` for Python package management.
+- Each Python service should use its own `.venv`.
+- Each Python service should commit its own `uv.lock`.
+- Keep service Python versions aligned with `.python-version` and Dockerfile.
+- Do not install project dependencies globally.
+- Add dependencies to the service `pyproject.toml`, then run `uv sync`.
 
 ## Docker And Configuration
 

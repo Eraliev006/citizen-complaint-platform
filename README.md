@@ -60,6 +60,21 @@ docker compose up --build
 The compose configuration starts infrastructure and the initial FastAPI service
 skeletons.
 
+Python services use `uv` and a virtual environment.
+Each service pins the local Python version with `.python-version` and commits
+its own `uv.lock`.
+
+For local work inside one service:
+
+```bash
+cd services/auth-service
+uv sync
+uv run uvicorn app.main:app --reload --port 8001
+```
+
+Do not install packages globally for project development. Add dependencies to
+the service `pyproject.toml`, then run `uv sync`.
+
 ## Project Rules
 
 - Agent collaboration rules: [`AGENTS.md`](AGENTS.md)
