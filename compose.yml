@@ -1,4 +1,87 @@
 services:
+  gateway-service:
+    build:
+      context: ./services/gateway-service
+    container_name: college-gateway-service
+    environment:
+      PROJECT_NAME: college-gateway-service
+      ENVIRONMENT: local
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    depends_on:
+      auth-service:
+        condition: service_started
+      complaint-service:
+        condition: service_started
+      ai-service:
+        condition: service_started
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    container_name: college-auth-service
+    environment:
+      PROJECT_NAME: college-auth-service
+      ENVIRONMENT: local
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+asyncpg://auth_user:auth_password@auth-db:5432/auth_db
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8001:8001"
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  complaint-service:
+    build:
+      context: ./services/complaint-service
+    container_name: college-complaint-service
+    environment:
+      PROJECT_NAME: college-complaint-service
+      ENVIRONMENT: local
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+asyncpg://complaint_user:complaint_password@complaint-db:5432/complaint_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET_COMPLAINT_IMAGES: complaint-images
+      MINIO_SECURE: "false"
+    ports:
+      - "8002:8002"
+    depends_on:
+      complaint-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  ai-service:
+    build:
+      context: ./services/ai-service
+    container_name: college-ai-service
+    environment:
+      PROJECT_NAME: college-ai-service
+      ENVIRONMENT: local
+      LOG_LEVEL: INFO
+      AI_PROVIDER: mock
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_SECURE: "false"
+    ports:
+      - "8003:8003"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
   auth-db:
     image: postgres:16-alpine
     container_name: college-auth-db

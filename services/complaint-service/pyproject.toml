@@ -1,0 +1,17 @@
+[project]
+name = "college-complaint-service"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "aio-pika>=9.4.0",
+  "asyncpg>=0.29.0",
+  "fastapi>=0.115.0",
+  "minio>=7.2.0",
+  "pydantic-settings>=2.6.0",
+  "sqlalchemy[asyncio]>=2.0.0",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"

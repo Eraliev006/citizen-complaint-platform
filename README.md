@@ -14,6 +14,20 @@ microservice architecture.
   AI summaries.
 - `frontend` - web interface.
 
+## Local Ports
+
+| Component | URL |
+| --- | --- |
+| Gateway service | `http://localhost:8000/health` |
+| Auth service | `http://localhost:8001/health` |
+| Complaint service | `http://localhost:8002/health` |
+| AI service | `http://localhost:8003/health` |
+| Auth PostgreSQL | `localhost:5433` |
+| Complaint PostgreSQL | `localhost:5434` |
+| Redis | `localhost:6379` |
+| RabbitMQ Management | `http://localhost:15672` |
+| MinIO Console | `http://localhost:9001` |
+
 ## Infrastructure
 
 - PostgreSQL for service-owned relational data.
@@ -43,7 +57,8 @@ The target local startup command is:
 docker compose up --build
 ```
 
-The compose configuration will be filled as services are created.
+The compose configuration starts infrastructure and the initial FastAPI service
+skeletons.
 
 ## Project Rules
 
