@@ -30,6 +30,10 @@ build/
 .vscode/
 .DS_Store
 
+# Claude Code local preferences
+CLAUDE.local.md
+.claude/settings.local.json
+
 # Docker / local data
 *.log
 tmp/
