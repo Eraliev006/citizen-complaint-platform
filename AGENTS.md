@@ -62,12 +62,38 @@ Architecture direction:
 
 Important patterns:
 
-- Unit of Work for transaction boundaries inside one service database
-- Repository pattern for SQL-only persistence logic
-- Outbox Pattern for reliable event publishing
-- Strategy pattern for replaceable AI and storage providers
-- Factory pattern for selecting implementations from configuration
-- API versioning, starting with `/api/v1`
+Patterns should be introduced only when justified.
+Prefer:
+- Service layer
+- Repository (only for persistence absraction)
+- Unit of Work (wjem trasaction boundaries appear)
+
+Introduce only when neede:
+- Outbox
+- Strategy 
+- Factory
+
+Implementation constraints:
+
+- Do not modify more than one service per task.
+- Do not create infrastructure unless requested.
+- Show plan before implementation.
+- Keep pull requests small.
+
+Avoid:
+
+- Generic repositories.
+- Base service inheritance
+- Abstract factories without multiple implementations
+- Premuture optimization
+
+Before implementation:
+- print the phrase: "CLAUDE_CONTEXT_LOADED"
+- Explain goal
+- Explain architectire impact
+- Explain trade-offs
+- Implement
+- Explain result
 
 ## Service Boundaries
 
