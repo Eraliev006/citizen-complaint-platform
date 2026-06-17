@@ -3,8 +3,9 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security.jwt import create_access_token, create_refresh_token
 from app.models.user import User
-from app.schemas.auth import UserResponse
+from app.schemas.auth import TokenResponse, UserResponse
 
 _password_hash = PasswordHash([Argon2Hasher()])
 
@@ -32,4 +33,14 @@ class AuthService:
             role=user.role,
             status=user.status,
             created_at=user.created_at,
+        )
+
+    async def login_user(self, email: str, password: str) -> TokenResponse:
+        user = await self._session.scalar(select(User).where(User.email == email))
+        if user is None or not _password_hash.verify(password, user.password_hash):
+            raise ValueError("Invalid credentials")
+
+        return TokenResponse(
+            access_token=create_access_token(user.id, user.email, user.role.value),
+            refresh_token=create_refresh_token(user.id),
         )
