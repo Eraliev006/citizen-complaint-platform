@@ -3,9 +3,12 @@ name = "college-auth-service"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+  "alembic>=1.13.0",
   "asyncpg>=0.29.0",
+  "email-validator>=2.1.0",
   "fastapi>=0.115.0",
   "pydantic-settings>=2.6.0",
+  "pwdlib[argon2]>=0.2.0",
   "redis>=5.0.0",
   "sqlalchemy[asyncio]>=2.0.0",
   "uvicorn[standard]>=0.30.0",
