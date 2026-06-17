@@ -1,0 +1,45 @@
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+
+from app.api.deps.otp import get_otp_service
+from app.schemas.otp import OtpSendRequest, OtpSendResponse, OtpVerifyRequest, OtpVerifyResponse
+from app.services.otp_service import OtpService, simulate_send_email
+
+router = APIRouter(prefix="/auth/otp", tags=["otp"])
+
+
+@router.post("/send", response_model=OtpSendResponse, status_code=status.HTTP_202_ACCEPTED)
+async def send_otp(
+    body: OtpSendRequest,
+    background_tasks: BackgroundTasks,
+    service: Annotated[OtpService, Depends(get_otp_service)],
+) -> OtpSendResponse:
+    """
+    Generate an OTP and schedule simulated email delivery.
+
+    Returns 202 immediately; the background task logs the code.
+    """
+    code = await service.send_otp(body.email)
+    background_tasks.add_task(simulate_send_email, body.email, code)
+    return OtpSendResponse(detail="OTP sent. Check your email.")
+
+
+@router.post("/verify", response_model=OtpVerifyResponse, status_code=status.HTTP_200_OK)
+async def verify_otp(
+    body: OtpVerifyRequest,
+    service: Annotated[OtpService, Depends(get_otp_service)],
+) -> OtpVerifyResponse:
+    """
+    Verify the OTP code for the given email.
+
+    Returns 200 with verified=True on success.
+    Returns 400 if the code is wrong or expired.
+    """
+    verified = await service.verify_otp(body.email, body.code)
+    if not verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP code.",
+        )
+    return OtpVerifyResponse(detail="OTP verified successfully.", verified=True)
