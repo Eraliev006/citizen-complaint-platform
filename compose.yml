@@ -2,6 +2,8 @@ services:
   gateway-service:
     build:
       context: ./services/gateway-service
+    env_file:
+      - ./services/gateway-service/.env
     container_name: college-gateway-service
     environment:
       PROJECT_NAME: college-gateway-service
