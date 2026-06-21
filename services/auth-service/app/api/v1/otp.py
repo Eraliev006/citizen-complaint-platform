@@ -2,8 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
+from app.api.deps.auth import get_auth_service
 from app.api.deps.otp import get_otp_service
 from app.schemas.otp import OtpSendRequest, OtpSendResponse, OtpVerifyRequest, OtpVerifyResponse
+from app.services.auth_service import AuthService
 from app.services.otp_service import OtpService, simulate_send_email
 
 router = APIRouter(prefix="/auth/otp", tags=["otp"])
@@ -29,6 +31,7 @@ async def send_otp(
 async def verify_otp(
     body: OtpVerifyRequest,
     service: Annotated[OtpService, Depends(get_otp_service)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> OtpVerifyResponse:
     """
     Verify the OTP code for the given email.
@@ -42,4 +45,5 @@ async def verify_otp(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired OTP code.",
         )
+    await auth_service.activate_user(body.email)
     return OtpVerifyResponse(detail="OTP verified successfully.", verified=True)

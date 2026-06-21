@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     minio_secret_key: str = "minioadmin"
     minio_bucket_complaint_images: str = "complaint-images"
     minio_secure: bool = False
+    upload_dir: str = "/tmp/complaint-attachments"
 
 
 @lru_cache

@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security.jwt import create_access_token, create_refresh_token
+from app.models.enums import UserStatus
 from app.models.user import User
 from app.schemas.auth import TokenResponse, UserResponse
 
@@ -40,7 +41,19 @@ class AuthService:
         if user is None or not _password_hash.verify(password, user.password_hash):
             raise ValueError("Invalid credentials")
 
+        if user.status == UserStatus.pending_activation:
+            raise ValueError("Email not verified. Please complete OTP verification before logging in.")
+        if user.status == UserStatus.blocked:
+            raise ValueError("Account is blocked.")
+
         return TokenResponse(
             access_token=create_access_token(user.id, user.email, user.role.value),
             refresh_token=create_refresh_token(user.id),
         )
+
+    async def activate_user(self, email: str) -> None:
+        user = await self._session.scalar(select(User).where(User.email == email))
+        if user is None:
+            raise ValueError("User not found")
+        user.status = UserStatus.active
+        await self._session.commit()

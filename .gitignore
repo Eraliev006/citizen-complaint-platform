@@ -46,3 +46,5 @@ rabbitmq-data/
 # Generated files
 coverage/
 reports/
+
+FIX.md
