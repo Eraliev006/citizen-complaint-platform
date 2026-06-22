@@ -21,8 +21,12 @@ async def send_otp(
     Generate an OTP and schedule simulated email delivery.
 
     Returns 202 immediately; the background task logs the code.
+    Returns 429 if a code was sent recently (cooldown active).
     """
-    code = await service.send_otp(body.email)
+    try:
+        code = await service.send_otp(body.email)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc))
     background_tasks.add_task(simulate_send_email, body.email, code)
     return OtpSendResponse(detail="OTP sent. Check your email.")
 
@@ -38,8 +42,13 @@ async def verify_otp(
 
     Returns 200 with verified=True on success.
     Returns 400 if the code is wrong or expired.
+    Returns 429 if too many incorrect attempts were made.
     """
-    verified = await service.verify_otp(body.email, body.code)
+    try:
+        verified = await service.verify_otp(body.email, body.code)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc))
+
     if not verified:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
