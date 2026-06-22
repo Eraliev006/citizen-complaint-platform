@@ -7,6 +7,8 @@ from app.core.settings import get_settings
 from app.middleware.auth import AuthMiddleware
 from app.api.v1.auth_proxy import router as auth_router
 from app.api.v1.complaint_proxy import router as complaint_router
+from app.api.v1.departments_proxy import router as departments_router
+from app.api.v1.otp_proxy import router as otp_router
 
 
 settings = get_settings()
@@ -33,7 +35,9 @@ app = FastAPI(
 app.add_middleware(AuthMiddleware)
 
 app.include_router(auth_router)
+app.include_router(otp_router)
 app.include_router(complaint_router)
+app.include_router(departments_router)
 
 @app.get("/health", tags=["system"])
 async def health_check() -> dict[str, str]:

@@ -9,7 +9,7 @@ router = APIRouter(prefix='/api/v1/auth')
 
 settings = get_settings()
 
-@router.api_route('/{path:path}', methods=['GET', 'POST', 'PUT', 'DELETE'])
+@router.api_route('/{path:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 async def auth_proxy(path: str, request: Request):
     client = request.app.state.http_client
     url = f"{settings.AUTH_SERVICE_URL}/api/v1/auth/{path}"

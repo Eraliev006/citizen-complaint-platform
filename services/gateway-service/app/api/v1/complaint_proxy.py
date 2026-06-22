@@ -42,14 +42,14 @@ async def _proxy(request: Request, downstream_url: str) -> Response:
 
 
 # Matches /api/v1/complaints  (empty path segment)
-@router.api_route("", methods=["GET", "POST", "PUT", "DELETE"])
+@router.api_route("", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def complaint_proxy_root(request: Request) -> Response:
     url = f"{settings.COMPLAINT_SERVICE_URL}/api/v1/complaints"
     return await _proxy(request, url)
 
 
 # Matches /api/v1/complaints/<anything>
-@router.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+@router.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def complaint_proxy(path: str, request: Request) -> Response:
     url = f"{settings.COMPLAINT_SERVICE_URL}/api/v1/complaints/{path}"
     return await _proxy(request, url)

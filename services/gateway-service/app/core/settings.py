@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     AUTH_PUBLIC_PATHS: list[str] = [
         '/api/v1/auth/login',
         '/api/v1/auth/register',
+        '/api/v1/otp/send',
+        '/api/v1/otp/verify',
         '/api/v1/auth/otp/send',
         '/api/v1/auth/otp/verify',
         '/health',
