@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://auth_user:auth_password@auth-db:5432/auth_db"
     redis_url: str = "redis://redis:6379/0"
 
-    jwt_secret_key: str = "change-me-in-production"
+    # No default — service will fail at startup if this is not set.
+    jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
