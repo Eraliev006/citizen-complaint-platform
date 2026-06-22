@@ -10,6 +10,7 @@ from app.db.base import Base
 
 # Import all models so their tables are registered with Base.metadata before
 # Alembic compares the schema. Add new model imports here as they are created.
+import app.models.department  # noqa: F401
 import app.models.user  # noqa: F401
 
 config = context.config
