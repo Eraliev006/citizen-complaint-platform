@@ -12,6 +12,7 @@ from app.db.base import Base
 # Alembic compares the schema. Add new model imports here as they are created.
 import app.models.complaint  # noqa: F401
 import app.models.attachment  # noqa: F401
+import app.models.complaint_history  # noqa: F401
 
 config = context.config
 settings = get_settings()

@@ -10,6 +10,11 @@ class ComplaintCreate(BaseModel):
     title: str
     description: str
     priority: ComplaintPriority = ComplaintPriority.low
+    department_code: str | None = None
+
+
+class UpdateComplaintStatusRequest(BaseModel):
+    status: ComplaintStatus
 
 
 class ComplaintResponse(BaseModel):
@@ -19,6 +24,9 @@ class ComplaintResponse(BaseModel):
     description: str
     status: ComplaintStatus
     priority: ComplaintPriority
+    department_code: str | None
+    assigned_to: uuid.UUID | None
+    assigned_at: datetime | None
     created_at: datetime
     updated_at: datetime
 

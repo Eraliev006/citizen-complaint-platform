@@ -25,10 +25,17 @@ class Complaint(Base):
         nullable=False,
         default=ComplaintStatus.created,
     )
+    department_code: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     priority: Mapped[ComplaintPriority] = mapped_column(
         Enum(ComplaintPriority, name="complaintpriority", native_enum=False),
         nullable=False,
         default=ComplaintPriority.low,
+    )
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
+    assigned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
