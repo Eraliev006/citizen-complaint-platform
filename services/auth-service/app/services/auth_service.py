@@ -1,32 +1,28 @@
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security.jwt import create_access_token, create_refresh_token
+from app.core.unit_of_work import UnitOfWork
 from app.models.enums import UserStatus
-from app.models.user import User
 from app.schemas.auth import TokenResponse, UserResponse
 
 _password_hash = PasswordHash([Argon2Hasher()])
 
 
 class AuthService:
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+    def __init__(self, uow: UnitOfWork) -> None:
+        self._uow = uow
 
     async def register_user(self, email: str, password: str) -> UserResponse:
-        existing = await self._session.scalar(select(User).where(User.email == email))
+        existing = await self._uow.users.get_by_email(email)
         if existing:
             raise ValueError("Email already registered")
 
-        user = User(
+        user = await self._uow.users.create(
             email=email,
             password_hash=_password_hash.hash(password),
         )
-        self._session.add(user)
-        await self._session.commit()
-        await self._session.refresh(user)
+        await self._uow.commit()
 
         return UserResponse(
             id=user.id,
@@ -37,7 +33,7 @@ class AuthService:
         )
 
     async def login_user(self, email: str, password: str) -> TokenResponse:
-        user = await self._session.scalar(select(User).where(User.email == email))
+        user = await self._uow.users.get_by_email(email)
         if user is None or not _password_hash.verify(password, user.password_hash):
             raise ValueError("Invalid credentials")
 
@@ -52,8 +48,8 @@ class AuthService:
         )
 
     async def activate_user(self, email: str) -> None:
-        user = await self._session.scalar(select(User).where(User.email == email))
+        user = await self._uow.users.get_by_email(email)
         if user is None:
             raise ValueError("User not found")
-        user.status = UserStatus.active
-        await self._session.commit()
+        await self._uow.users.activate(user)
+        await self._uow.commit()
