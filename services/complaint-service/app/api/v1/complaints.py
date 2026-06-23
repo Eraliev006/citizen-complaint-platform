@@ -1,11 +1,14 @@
+import hashlib
+import json
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, UploadFile, status
+from fastapi.responses import JSONResponse
 
 from app.api.deps.complaint import get_complaint_service
 from app.schemas.attachment import AttachmentResponse
-from app.schemas.complaint import ComplaintCreate, ComplaintResponse, UpdateComplaintStatusRequest
+from app.schemas.complaint import ComplaintCreate, ComplaintMapPoint, ComplaintResponse, UpdateComplaintStatusRequest
 from app.schemas.complaint_history import ComplaintHistoryEntry
 from app.services.complaint_service import ComplaintService
 
@@ -46,6 +49,15 @@ async def get_stats(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
 
 
+@router.get("/map", response_model=list[ComplaintMapPoint], status_code=status.HTTP_200_OK)
+async def get_map_points(
+    service: Annotated[ComplaintService, Depends(get_complaint_service)],
+    x_user_id: Annotated[str, Header()],
+) -> list[ComplaintMapPoint]:
+    user_id = _parse_user_id(x_user_id)
+    return await service.get_map_points(user_id)
+
+
 @router.get("", response_model=list[ComplaintResponse], status_code=status.HTTP_200_OK)
 async def list_complaints(
     service: Annotated[ComplaintService, Depends(get_complaint_service)],
@@ -54,14 +66,20 @@ async def list_complaints(
     x_department_code: Annotated[str | None, Header()] = None,
     offset: int = 0,
     limit: int = 20,
-) -> list[ComplaintResponse]:
+) -> JSONResponse:
     user_id = _parse_user_id(x_user_id)
     try:
-        return await service.list_complaints(
+        complaints = await service.list_complaints(
             user_id, x_user_role, x_department_code, offset, limit
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    body = json.dumps([c.model_dump(mode="json") for c in complaints], default=str)
+    etag = f'W/"{hashlib.md5(body.encode()).hexdigest()}"'
+    return JSONResponse(
+        content=json.loads(body),
+        headers={"ETag": etag, "Cache-Control": "no-cache"},
+    )
 
 
 @router.get(
@@ -75,12 +93,18 @@ async def get_complaint(
     x_user_id: Annotated[str, Header()],
     x_user_role: Annotated[str, Header()] = "citizen",
     x_department_code: Annotated[str | None, Header()] = None,
-) -> ComplaintResponse:
+) -> JSONResponse:
     user_id = _parse_user_id(x_user_id)
     try:
-        return await service.get_complaint(user_id, complaint_id, x_user_role, x_department_code)
+        complaint = await service.get_complaint(user_id, complaint_id, x_user_role, x_department_code)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    body = json.dumps(complaint.model_dump(mode="json"), default=str)
+    etag = f'W/"{hashlib.md5(body.encode()).hexdigest()}"'
+    return JSONResponse(
+        content=json.loads(body),
+        headers={"ETag": etag, "Cache-Control": "no-cache"},
+    )
 
 
 @router.post(
@@ -154,9 +178,11 @@ async def get_complaint_history(
     service: Annotated[ComplaintService, Depends(get_complaint_service)],
     x_user_id: Annotated[str, Header()],
     x_user_role: Annotated[str, Header()] = "citizen",
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ) -> list[ComplaintHistoryEntry]:
     user_id = _parse_user_id(x_user_id)
     try:
-        return await service.get_history(complaint_id, x_user_role, user_id)
+        return await service.get_history(complaint_id, x_user_role, user_id, limit=limit, offset=offset)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))

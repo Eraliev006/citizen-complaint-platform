@@ -54,6 +54,15 @@ class ComplaintRepository:
         )
         return list(result.all())
 
+    async def list_map_points(self) -> list[Complaint]:
+        """Return all complaints that have coordinates, newest first."""
+        result = await self._session.scalars(
+            select(Complaint)
+            .where(Complaint.lat.is_not(None), Complaint.lng.is_not(None))
+            .order_by(Complaint.created_at.desc())
+        )
+        return list(result.all())
+
     async def count_by_status(
         self, department_code: str | None = None
     ) -> dict[str, int]:

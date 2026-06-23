@@ -28,10 +28,17 @@ class ComplaintHistoryRepository:
         await self._session.flush()
         return entry
 
-    async def list_by_complaint(self, complaint_id: uuid.UUID) -> list[ComplaintHistory]:
+    async def list_by_complaint(
+        self,
+        complaint_id: uuid.UUID,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[ComplaintHistory]:
         result = await self._session.scalars(
             select(ComplaintHistory)
             .where(ComplaintHistory.complaint_id == complaint_id)
-            .order_by(ComplaintHistory.created_at.asc())
+            .order_by(ComplaintHistory.created_at.desc())
+            .limit(limit)
+            .offset(offset)
         )
         return list(result.all())

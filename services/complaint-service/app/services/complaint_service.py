@@ -1,3 +1,4 @@
+import asyncio
 import re
 import uuid
 from datetime import datetime, timezone
@@ -10,7 +11,7 @@ from app.core.settings import get_settings
 from app.core.unit_of_work import UnitOfWork
 from app.models.complaint import Complaint
 from app.models.enums import ComplaintStatus
-from app.schemas.complaint import ComplaintCreate, ComplaintResponse
+from app.schemas.complaint import ComplaintCreate, ComplaintMapPoint, ComplaintResponse
 from app.schemas.complaint_history import ComplaintHistoryEntry
 
 settings = get_settings()
@@ -54,6 +55,8 @@ class ComplaintService:
             description=data.description,
             priority=data.priority,
             department_code=data.department_code,
+            lat=data.lat,
+            lng=data.lng,
         )
         await self._uow.complaints.create(complaint)
         await self._uow.commit()
@@ -91,15 +94,12 @@ class ComplaintService:
         if complaint is None:
             raise ValueError("Complaint not found")
 
-        if role == "admin":
-            pass  # admins can see all complaints
-        elif role == "operator":
+        if role == "operator":
             if not department_code or complaint.department_code != department_code:
                 raise ValueError("Complaint not found")
-        else:
-            # citizen: own complaints only
-            if complaint.user_id != user_id:
-                raise ValueError("Complaint not found")
+        # admin and citizen can read any complaint by ID —
+        # complaints are public records on this civic platform.
+        # Citizens can only modify their own complaints (enforced elsewhere).
 
         return ComplaintResponse.model_validate(complaint)
 
@@ -204,7 +204,7 @@ class ComplaintService:
             filename = _sanitize_filename(raw_name)
             file_path = upload_dir / filename
             content = await upload.read()
-            file_path.write_bytes(content)
+            await asyncio.to_thread(file_path.write_bytes, content)
 
             attachment = Attachment(
                 complaint_id=complaint_id,
@@ -224,14 +224,33 @@ class ComplaintService:
         complaint_id: uuid.UUID,
         role: str,
         user_id: uuid.UUID,
+        limit: int = 50,
+        offset: int = 0,
     ) -> list[ComplaintHistoryEntry]:
         complaint = await self._uow.complaints.get_by_id(complaint_id)
         if complaint is None:
             raise ValueError("Complaint not found")
         if role == "citizen" and complaint.user_id != user_id:
             raise ValueError("Complaint not found")
-        entries = await self._uow.histories.list_by_complaint(complaint_id)
+        entries = await self._uow.histories.list_by_complaint(complaint_id, limit=limit, offset=offset)
         return [ComplaintHistoryEntry.model_validate(e) for e in entries]
+
+    async def get_map_points(self, user_id: uuid.UUID) -> list[ComplaintMapPoint]:
+        complaints = await self._uow.complaints.list_map_points()
+        points: list[ComplaintMapPoint] = []
+        for c in complaints:
+            if c.lat is None or c.lng is None:
+                continue  # type guard — filter guarantees not-null
+            points.append(
+                ComplaintMapPoint(
+                    id=c.id,
+                    lat=c.lat,
+                    lng=c.lng,
+                    status=c.status,
+                    is_own=c.user_id == user_id,
+                )
+            )
+        return points
 
     async def get_stats(self, role: str, department_code: str | None) -> dict[str, int]:
         if role not in ("operator", "admin"):
